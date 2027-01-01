@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carte Ouverte</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:34rem;margin:auto;padding:1rem;line-height:1.5}
+label{display:block;margin-top:1rem;font-weight:600}
+input,textarea{width:100%;box-sizing:border-box;padding:.5rem;font:inherit}
+button{margin-top:1rem;padding:.7rem 1rem;font:inherit}
+</style>
+</head>
+<body>
+<h1>Carte Ouverte</h1>
+<p>Créez gratuitement la page de votre restaurant : menu et horaires.</p>
+<form id="f">
+<label for="nom">Nom du restaurant</label><input id="nom" required>
+<label for="adresse">Adresse</label><input id="adresse" required>
+<label for="tel">Téléphone</label><input id="tel" type="tel">
+<label for="horaires">Horaires (une ligne par jour)</label><textarea id="horaires" rows="7" required></textarea>
+<label for="menu">Menu (une ligne par plat, avec le prix)</label><textarea id="menu" rows="8" required></textarea>
+<button>Télécharger ma page</button>
+</form>
+<script>
+const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const liste = s => s.split('\n').filter(l => l.trim()).map(l => '<li>' + esc(l.trim()) + '</li>').join('');
+document.getElementById('f').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = id => document.getElementById(id).value.trim();
+  const data = JSON.stringify({'@context':'https://schema.org','@type':'Restaurant',name:v('nom'),address:v('adresse'),telephone:v('tel') || undefined}).replace(/</g,'\\u003c');
+  const page = '<!doctype html><html lang="fr"><head><meta charset="utf-8">'
+    + '<meta name="viewport" content="width=device-width, initial-scale=1">'
+    + '<title>' + esc(v('nom')) + ' : menu et horaires</title>'
+    + '<script type="application/ld+json">' + data + '<\/script></head>'
+    + '<body style="font-family:system-ui;max-width:34rem;margin:auto;padding:1rem">'
+    + '<h1>' + esc(v('nom')) + '</h1><p>' + esc(v('adresse')) + '<br>' + esc(v('tel')) + '</p>'
+    + '<h2>Horaires</h2><ul>' + liste(v('horaires')) + '</ul>'
+    + '<h2>Menu</h2><ul>' + liste(v('menu')) + '</ul></body></html>';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([page], {type:'text/html'}));
+  a.download = 'index.html';
+  a.click();
+});
+</script>
+</body>
+</html>
