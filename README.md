@@ -1,29 +1,29 @@
 # Carte Ouverte
 
-Un outil libre et gratuit pour qu'un restaurant indépendant crée la page de son menu et de ses horaires, sans compétence technique.
+A free, open-source tool that lets an independent restaurant create a page with its menu and opening hours, with no technical skills required.
 
-**État : premier prototype.** Pas encore d'utilisateurs.
+**Status: early prototype.** No users yet. The interface is currently in French.
 
-## Fonctions
+## Features
 
-- Aperçu en direct
-- Menu organisé par rubriques
-- Menu décrit au format schema.org pour les moteurs de recherche
-- Page unique, adaptée au téléphone, sans abonnement
+- Live preview
+- Menu organised by sections
+- Menu described with schema.org data for search engines
+- Single, mobile-friendly page, with no subscription
 
-## Utilisation
+## Usage
 
-1. Ouvrir `index.html` dans un navigateur.
-2. Remplir le formulaire, ou cliquer sur « Voir un exemple ».
-3. Télécharger la page générée et la mettre en ligne chez l'hébergeur de son choix.
+1. Open `index.html` in a browser.
+2. Fill in the form, or click "Voir un exemple" (See an example).
+3. Download the generated page and publish it with the host of your choice.
 
-## Prochaines étapes
+## Roadmap
 
-- Horaires lisibles par les moteurs de recherche
-- Version anglaise
+- Opening hours readable by search engines
+- English interface
 - Tests
-- Retours de restaurateurs
+- Feedback from restaurant owners
 
-## Licence
+## License
 
 MIT
