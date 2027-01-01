@@ -5,43 +5,91 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Carte Ouverte</title>
 <style>
-body{font-family:system-ui,sans-serif;max-width:34rem;margin:auto;padding:1rem;line-height:1.5}
+body{font-family:system-ui,sans-serif;max-width:68rem;margin:auto;padding:1rem;line-height:1.5;background:#fff;color:#222}
+main{display:flex;flex-wrap:wrap;gap:2rem}
+form,section{flex:1 1 20rem;min-width:0}
 label{display:block;margin-top:1rem;font-weight:600}
 input,textarea{width:100%;box-sizing:border-box;padding:.5rem;font:inherit}
-button{margin-top:1rem;padding:.7rem 1rem;font:inherit}
+button{margin:1rem .5rem 0 0;padding:.7rem 1rem;font:inherit;cursor:pointer}
+iframe{width:100%;height:40rem;border:1px solid #ccc;border-radius:8px}
 </style>
 </head>
 <body>
 <h1>Carte Ouverte</h1>
 <p>Créez gratuitement la page de votre restaurant : menu et horaires.</p>
+<main>
 <form id="f">
 <label for="nom">Nom du restaurant</label><input id="nom" required>
 <label for="adresse">Adresse</label><input id="adresse" required>
 <label for="tel">Téléphone</label><input id="tel" type="tel">
 <label for="horaires">Horaires (une ligne par jour)</label><textarea id="horaires" rows="7" required></textarea>
-<label for="menu">Menu (une ligne par plat, avec le prix)</label><textarea id="menu" rows="8" required></textarea>
+<label for="menu">Menu (une ligne par plat avec le prix, « # Entrées » pour une rubrique)</label><textarea id="menu" rows="10" required></textarea>
 <button>Télécharger ma page</button>
+<button type="button" id="ex">Voir un exemple</button>
 </form>
+<section><h2>Aperçu</h2><iframe id="apercu" title="Aperçu de la page" sandbox></iframe></section>
+</main>
 <script>
+const el = id => document.getElementById(id);
+const v = id => el(id).value.trim();
 const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const liste = s => s.split('\n').filter(l => l.trim()).map(l => '<li>' + esc(l.trim()) + '</li>').join('');
-document.getElementById('f').addEventListener('submit', e => {
-  e.preventDefault();
-  const v = id => document.getElementById(id).value.trim();
-  const data = JSON.stringify({'@context':'https://schema.org','@type':'Restaurant',name:v('nom'),address:v('adresse'),telephone:v('tel') || undefined}).replace(/</g,'\\u003c');
-  const page = '<!doctype html><html lang="fr"><head><meta charset="utf-8">'
+const lignes = s => s.split('\n').map(l => l.trim()).filter(Boolean);
+
+function rubriques(texte) {
+  const r = [];
+  for (const l of lignes(texte)) {
+    if (l.startsWith('#')) r.push({nom: l.replace(/^#+\s*/, ''), plats: []});
+    else {
+      if (!r.length) r.push({nom: '', plats: []});
+      r[r.length - 1].plats.push(l);
+    }
+  }
+  return r;
+}
+
+function page() {
+  const menu = rubriques(v('menu'));
+  const data = JSON.stringify({
+    '@context': 'https://schema.org', '@type': 'Restaurant',
+    name: v('nom'), address: v('adresse'), telephone: v('tel') || undefined,
+    hasMenu: {'@type': 'Menu', hasMenuSection: menu.map(s => ({
+      '@type': 'MenuSection', name: s.nom || 'Carte',
+      hasMenuItem: s.plats.map(p => ({'@type': 'MenuItem', name: p}))
+    }))}
+  }).replace(/</g, '\\u003c');
+  const liste = t => '<ul>' + t.map(l => '<li>' + esc(l) + '</li>').join('') + '</ul>';
+  const tel = v('tel') ? '<br><a href="tel:' + esc(v('tel').replace(/[^+\d]/g, '')) + '">' + esc(v('tel')) + '</a>' : '';
+  return '<!doctype html><html lang="fr"><head><meta charset="utf-8">'
     + '<meta name="viewport" content="width=device-width, initial-scale=1">'
     + '<title>' + esc(v('nom')) + ' : menu et horaires</title>'
-    + '<script type="application/ld+json">' + data + '<\/script></head>'
-    + '<body style="font-family:system-ui;max-width:34rem;margin:auto;padding:1rem">'
-    + '<h1>' + esc(v('nom')) + '</h1><p>' + esc(v('adresse')) + '<br>' + esc(v('tel')) + '</p>'
-    + '<h2>Horaires</h2><ul>' + liste(v('horaires')) + '</ul>'
-    + '<h2>Menu</h2><ul>' + liste(v('menu')) + '</ul></body></html>';
+    + '<script type="application/ld+json">' + data + '<\/script>'
+    + '<style>body{font-family:Georgia,serif;max-width:34rem;margin:auto;padding:1.5rem;background:#fffaf3;color:#2b2118;line-height:1.6}'
+    + 'h1{text-align:center}h2{border-bottom:2px solid #b5542d;margin-top:2rem}ul{list-style:none;padding:0}a{color:#b5542d}header{text-align:center}</style></head><body>'
+    + '<header><h1>' + esc(v('nom')) + '</h1><p>' + esc(v('adresse')) + tel + '</p></header>'
+    + '<h2>Horaires</h2>' + liste(lignes(v('horaires')))
+    + '<h2>Menu</h2>' + menu.map(s => (s.nom ? '<h3>' + esc(s.nom) + '</h3>' : '') + liste(s.plats)).join('')
+    + '</body></html>';
+}
+
+const maj = () => { el('apercu').srcdoc = page(); };
+el('f').addEventListener('input', maj);
+el('ex').addEventListener('click', () => {
+  if (['nom','adresse','tel','horaires','menu'].some(v) && !confirm('Remplacer votre saisie par un exemple ?')) return;
+  el('nom').value = 'Le Bistrot Exemple';
+  el('adresse').value = '1 rue de l\'Exemple, Paris';
+  el('tel').value = '01 00 00 00 00';
+  el('horaires').value = 'Mardi au samedi : 12h-14h30, 19h-22h\nDimanche et lundi : fermé';
+  el('menu').value = '# Entrées\nSoupe du jour 6 €\n# Plats\nQuiche et salade 12 €\n# Desserts\nTarte aux pommes 6 €';
+  maj();
+});
+el('f').addEventListener('submit', e => {
+  e.preventDefault();
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([page], {type:'text/html'}));
+  a.href = URL.createObjectURL(new Blob([page()], {type: 'text/html'}));
   a.download = 'index.html';
   a.click();
 });
+maj();
 </script>
 </body>
 </html>
